@@ -1,76 +1,72 @@
 import Link from "next/link";
-import { FiBookOpen, FiShield, FiUsers } from "react-icons/fi";
+import { fetchPlatformStats, fetchPublicTuitions } from "@/lib/tuitions";
+import HeroSection from "./components/HeroSection";
+import TuitionCard from "./components/TuitionCard";
+import PricingSection from "./components/PricingSection";
+import HowItWorksSection from "./components/HowItWorksSection";
+import SubjectsAndStatsSection from "./components/SubjectsAndStatsSection";
 
-export default function HomePage() {
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  let featured = [];
+  let stats = null;
+
+  try {
+    const [tuitionsRes, statsRes] = await Promise.all([
+      fetchPublicTuitions({ limit: 6, sort: "newest" }),
+      fetchPlatformStats(),
+    ]);
+    featured = tuitionsRes?.tuitions || [];
+    stats = statsRes;
+  } catch (error) {
+    console.error("[HomePage] Failed loading public data:", error?.message || error);
+  }
+
   return (
-    <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
-      <section className="rounded-3xl border border-base-300 bg-base-100 p-8 sm:p-12 lg:p-16">
-        <div className="max-w-3xl">
-          <h1 className="font-heading text-4xl font-extrabold leading-[1.1] tracking-tight text-base-content sm:text-5xl lg:text-6xl">
-            Find your ideal tutor or mentorship batch today
-          </h1>
-          <p className="mt-5 max-w-2xl text-base leading-relaxed text-base-content/75 sm:text-lg">
-            MentorLagbe brings students and verified tutors together for subject-wise
-            home and online tuitions across Bangladesh. Search approved batches,
-            apply directly, and manage progress from one workspace.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link href="/sign-up" className="btn btn-primary px-6 font-semibold">
-              Get Started
-            </Link>
-            <Link
-              href="/sign-in"
-              className="btn btn-outline border-base-300 px-6 font-medium"
-            >
-              Sign In
-            </Link>
+    <div>
+      <HeroSection />
+
+      {/* Featured Tuitions (6 latest approved & active) */}
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 sm:py-20">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="max-w-2xl">
+            <h2 className="font-heading text-3xl font-extrabold tracking-tight text-base-content sm:text-4xl">
+              Featured tuitions
+            </h2>
+            <p className="mt-2.5 text-base text-base-content/70">
+              Latest admin-approved home and online batches ready for applications.
+            </p>
           </div>
+          <Link
+            href="/tuitions"
+            className="btn btn-primary btn-sm px-5 font-semibold self-start sm:self-auto"
+          >
+            View All Tuitions
+          </Link>
         </div>
 
-        <div className="mt-12 grid gap-5 border-t border-base-200 pt-10 md:grid-cols-3">
-          <div className="flex items-start gap-3.5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <FiBookOpen className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="font-heading text-base font-bold text-base-content">
-                Verified tuition batches
-              </h2>
-              <p className="mt-1 text-sm leading-relaxed text-base-content/70">
-                Every tutor post is reviewed by an admin before it appears publicly.
-              </p>
-            </div>
+        {featured.length > 0 ? (
+          <div className="mt-9 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {featured.map((tuition) => (
+              <TuitionCard key={tuition._id} tuition={tuition} />
+            ))}
           </div>
-
-          <div className="flex items-start gap-3.5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary/10 text-secondary">
-              <FiUsers className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="font-heading text-base font-bold text-base-content">
-                Role-based dashboards
-              </h2>
-              <p className="mt-1 text-sm leading-relaxed text-base-content/70">
-                Dedicated workspaces for students, tutors, and platform admins.
-              </p>
-            </div>
+        ) : (
+          <div className="mt-9 rounded-2xl border border-base-300 bg-base-100 p-10 text-center">
+            <p className="font-heading text-lg font-bold text-base-content">
+              No approved tuitions are live right now
+            </p>
+            <p className="mt-2 text-sm text-base-content/65">
+              Check back shortly or browse the full directory once tutors publish batches.
+            </p>
           </div>
-
-          <div className="flex items-start gap-3.5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
-              <FiShield className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="font-heading text-base font-bold text-base-content">
-                Secured with Better Auth &amp; JWT
-              </h2>
-              <p className="mt-1 text-sm leading-relaxed text-base-content/70">
-                Signed JWKS tokens protect every Express endpoint and role check.
-              </p>
-            </div>
-          </div>
-        </div>
+        )}
       </section>
+
+      <PricingSection />
+      <HowItWorksSection />
+      <SubjectsAndStatsSection stats={stats} />
     </div>
   );
 }

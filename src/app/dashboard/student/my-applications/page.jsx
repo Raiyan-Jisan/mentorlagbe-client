@@ -6,9 +6,9 @@ import toast from "react-hot-toast";
 import { FiCalendar, FiExternalLink, FiTrash2 } from "react-icons/fi";
 import { apiRequest } from "@/lib/api";
 import { formatBDT } from "@/lib/tuitions";
-import StatusBadge from "../components/StatusBadge";
-import ConfirmModal from "../components/ConfirmModal";
-import DashboardSkeleton from "../components/DashboardSkeleton";
+import StatusBadge from "@/app/dashboard/components/StatusBadge";
+import ConfirmModal from "@/app/dashboard/components/ConfirmModal";
+import DashboardSkeleton from "@/app/dashboard/components/DashboardSkeleton";
 
 export default function MyApplicationsPage() {
   const [applications, setApplications] = useState([]);

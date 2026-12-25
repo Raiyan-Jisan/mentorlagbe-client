@@ -58,3 +58,7 @@ This document describes **only what is actually implemented** through Stage 3 (a
 - Server CORS strictly allows only `CLIENT_URL` (no trailing slash) with `Authorization` and `Content-Type` headers.
 - `.env` and `.env.local` are ignored by `.gitignore` while keeping `!.env.example`.
 - On Windows sandbox, `next build` requires running outside sandboxed junction restrictions.
+## Stage 4 update: applications and dashboards
+- Applications live in the `applications` collection. The server enforces: only students apply, approved and active tuitions only, one application per student per tuition, students cancel only while pending, tutors only see and update applicants of their own tuitions, status changes only from pending.
+- Role-based dashboard layout with sidebar; shared components `StatusBadge`, `ConfirmModal` and `DashboardSkeleton` live in `src/app/dashboard/components`.
+- Free tutors can post at most 2 tuitions; the limit is enforced on the server and shown in the tutor dashboard.

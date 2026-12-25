@@ -1,75 +1,60 @@
 # MentorLagbe Client — Project Context
 
-This document describes **only what is actually implemented** as of Stage 1–2 (auth, DB lifecycle, base API, UI shell).
+This document describes **only what is actually implemented** through Stage 3 (auth, DB lifecycle, base API, tuitions API, and public pages).
 
 ## Architecture Overview
 - **Frontend & Auth (`client/`)**: Next.js 16.5.0 (App Router, JavaScript, Turbopack), React 19.3.1, Tailwind CSS v4, DaisyUI v5 (`mentorlagbe-light` / `mentorlagbe-dark`), `react-hot-toast`, `react-icons`.
 - **Auth Engine**: Better Auth `1.7.29` with `@better-auth/mongo-adapter` and `jwt()` plugin lives exclusively in the Next.js app. The only Next.js API route is `src/app/api/auth/[...all]/route.js`.
 - **Backend API (`server/`)**: Express 5.3.0 REST API with `jose` JWKS verification and MongoDB Node driver 7.9.1. Contains zero Better Auth code.
 
-## Implemented Routes (`client/src/app/`)
-- `/` — Foundation landing page (Stage 3 will add dynamic featured tuitions, pricing, how-it-works, subjects/stats).
-- `/sign-up` — Email/password registration with explicit Student/Tutor role selection (no Admin option) + Google sign-in button.
-- `/sign-in` — Email/password + Google sign-in with safe internal `callbackUrl` redirect.
+## Implemented Client Routes (`client/src/app/`)
+- `/` — Full landing page: Hero with live search, 6 latest Featured Tuitions from MongoDB, Pricing section, How It Works (4 steps), live DB counters, clickable Top Subjects, and testimonials.
+- `/tuitions` — Browse Tuitions with URL-synced server-side search (`title`/`subject`), filters (`subject`, `classLevel`, `mode`), fee sort, skeleton loading, and server-side pagination (`.skip()` / `.limit()`).
+- `/tuitions/[id]` — Tuition Details page with tutor summary card, Verified Pro badge, and role-restricted `ApplyPanel` (submits to Stage 4 `POST /api/applications`; tutors/admins see disabled button + notice; guests prompted to sign in).
+- `/pricing` — Free vs. one-time Stripe Pro plans comparison for Tutors (`$15`) and Students (`$10`) + FAQ.
+- `/sign-up`, `/sign-in` — Auth pages with Student/Tutor role selector (no Admin option) and Google social sign-in.
 - `/api/auth/[...all]` — Better Auth handler (`GET`, `POST`).
-- `/dashboard` — Server-side role redirect to `/dashboard/${user.role}`.
-- `/dashboard/student` — Student overview stub with live JWT verification card (`AuthVerifyCard`).
-- `/dashboard/tutor` — Tutor overview stub with live JWT verification card.
-- `/dashboard/admin` — Admin overview stub with live JWT verification card.
-- `/dashboard/profile` — Profile view/edit form backed by `GET /api/users/me` and `PATCH /api/users/me`.
-- `not-found.jsx`, `error.jsx`, `loading.jsx` — Custom 404, error boundary, and skeleton loader.
+- `/dashboard`, `/dashboard/student`, `/dashboard/tutor`, `/dashboard/admin`, `/dashboard/profile` — Dashboard shell, role-guard layouts, JWT verification cards, and profile edit form (`GET`/`PATCH /api/users/me`).
+- `not-found.jsx`, `error.jsx`, `loading.jsx` — Custom 404, error boundary, and skeleton loaders.
 
-## Authentication Flow
-1. User registers on `/sign-up` selecting `"student"` or `"tutor"` (or signs in with Google, which defaults to `"student"`).
-2. `src/lib/auth.js` (`databaseHooks.user.create.before`):
-   - Validates role is strictly `"student"` or `"tutor"`. Any other value (including `"admin"`) throws `APIError("BAD_REQUEST")`.
-   - Unconditionally sets `plan: "free"` (and `plan` also has `input: false`).
-   - Saves user to MongoDB collection `users`.
-3. `src/proxy.js` protects `/dashboard/:path*` using `getSessionCookie(request)` from `better-auth/cookies` (zero database calls).
-4. `src/app/dashboard/layout.jsx` calls `getServerUser()` (`src/lib/auth-server.js`), which verifies the session via Better Auth and reloads the authoritative user document (`role`, `plan`, etc.) from MongoDB `users`.
-5. Role sub-layouts (`student/layout.jsx`, `tutor/layout.jsx`, `admin/layout.jsx`) redirect users whose DB role does not match back to `/dashboard/${user.role}`.
-6. `Navbar.jsx` renders a skeleton while `authClient.useSession()` is pending to prevent auth UI flashes on reload.
+## Authentication Flow & Live-Verified JWT / JWKS
+- **Signup Guard** (`src/lib/auth.js`): `databaseHooks.user.create.before` strictly allows only `"student"` or `"tutor"` (verified live: `"admin"` returns `400`), defaults Google sign-up to `"student"`, and unconditionally sets `plan: "free"` (`input: false`).
+- **Live-inspected Better Auth JWT** (`better-auth@1.7.29`):
+  - Protected header: `{ "alg": "EdDSA", "kid": "..." }`
+  - Payload claims: `iat`, `name`, `email`, `emailVerified`, `createdAt`, `updatedAt`, `role`, `plan`, `phone`, `bio`, `id`, `sub`, `exp`, `iss`, `aud`
+  - `iss` & `aud`: `http://localhost:3000` (from `BETTER_AUTH_URL`)
+  - `sub`: string user `_id`; token lifetime: `900s` (15m)
+  - `/api/auth/jwks`: serves 1 `EdDSA` public key
+- **Express verification** (`server/src/middlewares/verifyToken.js`): `createRemoteJWKSet` created once at module scope; verifies `issuer`, `audience`, and `algorithms: ["EdDSA"]`; loads `role` and `plan` exclusively from MongoDB `users` (never trusting client/token claims).
+- **Proxy** (`src/proxy.js`): uses `getSessionCookie` from `better-auth/cookies` (no DB calls) to protect `/dashboard/:path*`.
 
-## JWT & JWKS Verification
-- **Client**: `src/lib/auth-client.js` configures `createAuthClient({ plugins: [jwtClient()] })`. `src/lib/api.js` calls `authClient.token()` and sends `Authorization: Bearer <token>` on authenticated Express requests.
-- **Server (`server/src/middlewares/verifyToken.js`)**:
-  - `createRemoteJWKSet(new URL(`${env.clientUrl}/api/auth/jwks`))` is created **once** at module scope.
-  - `jwtVerify` explicitly verifies `issuer: env.jwtIssuer` (defaults to `CLIENT_URL` without trailing slash), `audience: env.jwtAudience`, and `algorithms: ["EdDSA"]`.
-  - These defaults were verified against installed `better-auth@1.7.29` (`dist/plugins/jwt/sign.mjs` and `adapter.mjs`: default alg `EdDSA`, default `iss`/`aud` = `baseURL`, default `sub` = `session.user.id`, default expiration `15m`).
-  - After signature verification, Express loads the user from MongoDB `users` by `payload.sub` and reads `role` and `plan` exclusively from the database.
-  - **Note**: Live end-to-end inspection of a minted token against MongoDB Atlas is still pending because Atlas currently returns `bad auth : authentication failed (code 8000)` for the configured `MONGODB_URI`.
-
-## MongoDB Lifecycle
-- **Client (`src/lib/mongodb.js`)**:
-  - Exactly one `MongoClient` cached on `globalThis._mentorLagbeMongoClient`.
-  - Connection promise cached on `globalThis._mentorLagbeMongoPromise`; reset to `null` on initial connect failure only if it is still the active promise.
-  - `getDbHandle()` shares that single client with Better Auth's adapter so `next build` does not trigger an eager DB handshake during static page collection.
-  - `src/app/api/auth/[...all]/route.js` awaits `getDb()` on each auth request.
-  - Zero `.close()` calls anywhere in `client/src`.
-- **Server (`server/src/config/db.js`)**:
-  - Exactly one `MongoClient` per process with cached `clientPromise` and reset-on-failure guard.
-  - Connects lazily inside `verifyToken` (after JWT signature check) and inside route handlers so unauthenticated/invalid-JWT calls return `401` immediately.
-  - `.close()` exists only in `closeDB()`, invoked on `SIGINT`/`SIGTERM` in `server/index.js`.
+## MongoDB Lifecycle (Section 10)
+- **Client** (`src/lib/mongodb.js`): single `MongoClient` cached on `globalThis._mentorLagbeMongoClient`; cached promise resets on initial failure only if active; `getDbHandle()` prevents eager connection during `next build`; zero `.close()` calls.
+- **Server** (`server/src/config/db.js`): single `MongoClient` per process with cached `clientPromise` and reset-on-failure guard; Server API v1 `strict: true` (all aggregations use `$group`, never `distinct`); `.close()` exists only in `closeDB()` called on `SIGINT`/`SIGTERM`.
 
 ## Collections & Indexes
-Indexes ensured by `server/src/config/db.js` on first DB connection:
-- `users` — managed by Better Auth (`modelName: "users"`), profile updates via Express `PATCH /api/users/me`.
-- `tuitions` — indexes `{ approvalStatus: 1, isActive: 1, createdAt: -1 }` and `{ tutorEmail: 1, createdAt: -1 }`. (Routes not yet implemented — Stage 3.)
-- `applications` — unique `{ tuitionId: 1, studentEmail: 1 }`, plus `{ tutorEmail: 1, appliedAt: -1 }` and `{ studentEmail: 1, appliedAt: -1 }`. (Routes not yet implemented — Stage 4.)
-- `payments` — unique `{ stripeSessionId: 1 }`. (Routes not yet implemented — Stage 7.)
+- `users` — managed by Better Auth (`modelName: "users"`), profile updates via `PATCH /api/users/me`.
+- `tuitions` — indexes `{ approvalStatus: 1, isActive: 1, createdAt: -1 }` and `{ tutorEmail: 1, createdAt: -1 }`. Seeded with 12 approved Bangladesh tuitions via `server/seed.js`.
+- `applications` — unique `{ tuitionId: 1, studentEmail: 1 }`, plus `{ tutorEmail: 1, appliedAt: -1 }` and `{ studentEmail: 1, appliedAt: -1 }`. (Routes coming in Stage 4; 3 sample docs seeded.)
+- `payments` — unique `{ stripeSessionId: 1 }`. (Routes coming in Stage 7.)
 
-## Currently Implemented Express API Endpoints
-- `GET /` — Service status check (public).
-- `GET /api/health` — Database ping health check (public).
-- `GET /api/users/me` — Returns DB-verified user profile (`verifyToken`).
-- `PATCH /api/users/me` — Updates `name`, `phone`, `bio`, `image` only (`verifyToken`). Disallows modifying `role`, `plan`, `email`, `_id`.
-- `GET /api/auth/verify` — Verifies JWT + DB user (`verifyToken`).
-- `GET /api/auth/verify-student` — Role middleware smoke route (`verifyToken`, `verifyStudent`).
-- `GET /api/auth/verify-tutor` — Role middleware smoke route (`verifyToken`, `verifyTutor`).
-- `GET /api/auth/verify-admin` — Role middleware smoke route (`verifyToken`, `verifyAdmin`).
+## Implemented Express API Endpoints
+- `GET /` — Service status (public).
+- `GET /api/health` — DB ping check (public).
+- `GET /api/stats` — Platform counters for Home page (public).
+- `GET /api/users/me` — DB-verified user profile (`verifyToken`).
+- `PATCH /api/users/me` — Updates `name`, `phone`, `bio`, `image` only (`verifyToken`).
+- `GET /api/auth/verify`, `verify-student`, `verify-tutor`, `verify-admin` — Auth/role verification routes.
+- `GET /api/tuitions` — Public search/filter/sort/paginate (`search`, `subject`, `classLevel`, `mode`, `sort`, `page`, `limit`).
+- `GET /api/tuitions/filters` — Public distinct `subjects`, `classLevels`, `modes`.
+- `GET /api/tuitions/mine` — Tutor's own tuitions + applicant counts + free post limit (`verifyToken`, `verifyTutor`).
+- `GET /api/tuitions/:id` — Public approved & active tuition details + tutor summary (`400` invalid, `404` missing/pending).
+- `POST /api/tuitions` — Create tuition with server-side 2-post limit for Free tutors (`verifyToken`, `verifyTutor`).
+- `PATCH /api/tuitions/:id` — Update own tuition (`verifyToken`, `verifyTutor`, owner check).
+- `DELETE /api/tuitions/:id` — Delete own tuition & linked applications (`verifyToken`, `verifyTutor`, owner check).
 
 ## Deployment Notes
-- `server/vercel.json` routes all requests to `index.js`, which exports `default app` and skips `app.listen()` when `VERCEL` is set or `NODE_ENV === "production"`.
-- Server CORS strictly allows only `CLIENT_URL` (normalized without trailing slash) with `Authorization` and `Content-Type` headers.
-- Do **not** commit `.env` or `.env.local`; both `.gitignore` files ignore `.env*` and keep `!.env.example`.
-- On Windows, `next build` requires running outside sandboxed junction restrictions.
+- `server/vercel.json` routes all requests to `index.js`, exporting `default app`.
+- Server CORS strictly allows only `CLIENT_URL` (no trailing slash) with `Authorization` and `Content-Type` headers.
+- `.env` and `.env.local` are ignored by `.gitignore` while keeping `!.env.example`.
+- On Windows sandbox, `next build` requires running outside sandboxed junction restrictions.

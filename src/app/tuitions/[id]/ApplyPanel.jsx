@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { FiLock, FiSend, FiShield } from "react-icons/fi";
+import { FiCheckCircle, FiLock, FiSend, FiShield } from "react-icons/fi";
 import { authClient } from "@/lib/auth-client";
 import { apiRequest } from "@/lib/api";
+import StatusBadge from "@/app/dashboard/components/StatusBadge";
 
 export default function ApplyPanel({ tuitionId, tuitionTitle, monthlyFeeFormatted }) {
   const { data: session, isPending } = authClient.useSession();
@@ -13,42 +14,70 @@ export default function ApplyPanel({ tuitionId, tuitionTitle, monthlyFeeFormatte
   const [preferredSchedule, setPreferredSchedule] = useState("");
   const [studentNote, setStudentNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [checkingExisting, setCheckingExisting] = useState(false);
+  const [existingApp, setExistingApp] = useState(null);
 
   const user = session?.user;
   const role = user?.role || "student";
 
+  useEffect(() => {
+    if (!user || role !== "student") {
+      setExistingApp(null);
+      return;
+    }
+
+    let active = true;
+    setCheckingExisting(true);
+    apiRequest(`/api/applications/check/${tuitionId}`)
+      .then((res) => {
+        if (active && res?.applied && res.application) {
+          setExistingApp(res.application);
+        }
+      })
+      .catch(() => {
+        // Ignore check failures gracefully; server still guards duplicates on submit
+      })
+      .finally(() => {
+        if (active) setCheckingExisting(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user, role, tuitionId]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!phone.trim() || phone.trim().length < 6) {
+    const cleanPhone = phone.trim();
+    const cleanSchedule = preferredSchedule.trim();
+
+    if (cleanPhone.length < 6) {
       toast.error("Enter a valid contact phone number.");
       return;
     }
-    if (!preferredSchedule.trim()) {
+    if (cleanSchedule.length < 3) {
       toast.error("Share your preferred days and time.");
       return;
     }
 
     setSubmitting(true);
     try {
-      await apiRequest("/api/applications", {
+      const res = await apiRequest("/api/applications", {
         method: "POST",
         body: {
           tuitionId,
-          studentPhone: phone.trim(),
-          preferredSchedule: preferredSchedule.trim(),
+          studentPhone: cleanPhone,
+          preferredSchedule: cleanSchedule,
           studentNote: studentNote.trim(),
         },
       });
       toast.success("Application submitted!");
+      setExistingApp(res?.application || { status: "pending" });
       setPhone("");
       setPreferredSchedule("");
       setStudentNote("");
     } catch (err) {
-      if (err?.status === 404) {
-        toast.error("Application submission connects in Stage 4.");
-      } else {
-        toast.error(err?.message || "Could not submit application.");
-      }
+      toast.error(err?.message || "Could not submit application.");
     } finally {
       setSubmitting(false);
     }
@@ -66,7 +95,7 @@ export default function ApplyPanel({ tuitionId, tuitionTitle, monthlyFeeFormatte
         </p>
       </div>
 
-      {isPending ? (
+      {isPending || checkingExisting ? (
         <div className="space-y-3" aria-busy="true">
           <div className="skeleton h-10 w-full rounded-lg" />
           <div className="skeleton h-10 w-full rounded-lg" />
@@ -109,6 +138,28 @@ export default function ApplyPanel({ tuitionId, tuitionTitle, monthlyFeeFormatte
           >
             Apply Now (Students Only)
           </button>
+        </div>
+      ) : existingApp ? (
+        <div className="space-y-4">
+          <div className="rounded-xl border border-success/35 bg-success/8 p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-2 font-heading text-sm font-bold text-base-content">
+                <FiCheckCircle className="h-4 w-4 text-success" />
+                Already applied
+              </span>
+              <StatusBadge status={existingApp.status} />
+            </div>
+            <p className="text-xs leading-relaxed text-base-content/75">
+              You have already submitted an application for this tuition batch.
+              Track or cancel pending requests inside your student dashboard.
+            </p>
+          </div>
+          <Link
+            href="/dashboard/student/my-applications"
+            className="btn btn-primary w-full font-semibold"
+          >
+            View My Applications
+          </Link>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>

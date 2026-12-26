@@ -18,6 +18,7 @@ import {
   TUITION_SUBJECTS,
   formatBDT,
 } from "@/lib/tuitions";
+import ImageUploadField from "@/app/components/ImageUploadField";
 import StatusBadge from "../../components/StatusBadge";
 import ConfirmModal from "../../components/ConfirmModal";
 import DashboardSkeleton from "../../components/DashboardSkeleton";
@@ -371,16 +372,12 @@ export default function MyTuitionsPage() {
               </div>
             </div>
 
-            <div>
-              <label className="mb-1 block text-sm font-medium">Banner Image URL</label>
-              <input
-                type="url"
-                value={editForm.bannerImage}
-                onChange={(e) => setEditForm((f) => ({ ...f, bannerImage: e.target.value }))}
-                className="input input-bordered w-full bg-base-100"
-                required
-              />
-            </div>
+            <ImageUploadField
+              label="Banner Image"
+              value={editForm.bannerImage}
+              onChange={(url) => setEditForm((f) => ({ ...f, bannerImage: url }))}
+              required
+            />
 
             <div>
               <label className="mb-1 block text-sm font-medium">Description</label>

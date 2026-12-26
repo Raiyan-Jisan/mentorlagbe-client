@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { FiSave } from "react-icons/fi";
 import { apiRequest } from "@/lib/api";
 import Avatar from "@/app/components/Avatar";
+import ImageUploadField from "@/app/components/ImageUploadField";
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -104,7 +105,6 @@ export default function ProfilePage() {
         </h1>
         <p className="mt-1 text-sm text-base-content/70">
           Manage your display name, contact number, bio, and profile photo.
-          Direct ImgBB file upload will be added in Stage 6.
         </p>
       </div>
 
@@ -164,19 +164,12 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        <div>
-          <label htmlFor="profile-image" className="mb-1.5 block text-sm font-medium">
-            Profile Photo URL
-          </label>
-          <input
-            id="profile-image"
-            type="url"
-            placeholder="https://example.com/photo.jpg"
-            value={profile.image}
-            onChange={(e) => setProfile((p) => ({ ...p, image: e.target.value }))}
-            className="input input-bordered w-full bg-base-100"
-          />
-        </div>
+        <ImageUploadField
+          label="Profile Photo"
+          value={profile.image}
+          onChange={(url) => setProfile((p) => ({ ...p, image: url }))}
+          previewClass="h-24 w-24 rounded-full"
+        />
 
         <div>
           <label htmlFor="profile-bio" className="mb-1.5 block text-sm font-medium">

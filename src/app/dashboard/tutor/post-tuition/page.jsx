@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { FiAlertCircle, FiImage, FiSend } from "react-icons/fi";
+import { FiAlertCircle, FiSend } from "react-icons/fi";
 import { apiRequest } from "@/lib/api";
 import { CLASS_LEVELS, TUITION_MODES, TUITION_SUBJECTS } from "@/lib/tuitions";
 import DashboardSkeleton from "../../components/DashboardSkeleton";
+import ImageUploadField from "@/app/components/ImageUploadField";
 
 const INITIAL_FORM = {
   title: "",
@@ -298,36 +299,13 @@ export default function PostTuitionPage() {
           </div>
         </div>
 
-        <div>
-          <label htmlFor="tuition-banner" className="mb-1.5 block text-sm font-medium">
-            Banner Image URL{" "}
-            <span className="text-xs font-normal text-base-content/55">
-              (Direct ImgBB file upload arrives in Stage 6)
-            </span>
-          </label>
-          <label className="input input-bordered flex w-full items-center gap-2.5 bg-base-100">
-            <FiImage className="h-4 w-4 shrink-0 text-base-content/50" />
-            <input
-              id="tuition-banner"
-              type="url"
-              placeholder="https://images.unsplash.com/..."
-              value={form.bannerImage}
-              onChange={(e) => setField("bannerImage", e.target.value)}
-              className="grow"
-              disabled={limitReached}
-              required
-            />
-          </label>
-          {isValidUrl(form.bannerImage.trim()) && (
-            <div className="mt-3 overflow-hidden rounded-xl border border-base-300 bg-base-200 aspect-[16/7] max-w-md">
-              <img
-                src={form.bannerImage.trim()}
-                alt="Banner preview"
-                className="h-full w-full object-cover"
-              />
-            </div>
-          )}
-        </div>
+        <ImageUploadField
+          label="Banner Image"
+          value={form.bannerImage}
+          onChange={(url) => setField("bannerImage", url)}
+          disabled={limitReached}
+          required
+        />
 
         <div>
           <label htmlFor="tuition-desc" className="mb-1.5 block text-sm font-medium">

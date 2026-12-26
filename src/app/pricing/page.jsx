@@ -21,7 +21,7 @@ const FAQS = [
   },
   {
     q: "Can I upgrade right after creating an account?",
-    a: "Yes. Stripe Checkout integration will connect directly to this page and your dashboard in Stage 7.",
+    a: "Yes. Sign in, open this page and use the upgrade button for your role. Stripe Checkout opens, and your plan is activated after the payment is verified on the server.",
   },
 ];
 

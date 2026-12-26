@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FiCheck } from "react-icons/fi";
+import UpgradeButton from "./UpgradeButton";
 
 const PLANS = [
   {
@@ -28,8 +29,9 @@ const PLANS = [
       "Full CRUD and applicant workflow",
       "Lifetime upgrade with single checkout",
     ],
-    ctaLabel: "Explore Pro Tutor",
+    ctaLabel: "Upgrade to Pro Tutor",
     ctaHref: "/pricing",
+    proRole: "tutor",
     highlighted: true,
   },
   {
@@ -58,8 +60,9 @@ const PLANS = [
       "All student search & tracking tools",
       "One-time Stripe Checkout upgrade",
     ],
-    ctaLabel: "Explore Pro Student",
+    ctaLabel: "Upgrade to Pro Student",
     ctaHref: "/pricing",
+    proRole: "student",
     highlighted: false,
   },
 ];
@@ -126,16 +129,24 @@ export default function PricingSection({ compact = false }) {
               </ul>
 
               <div className="mt-auto pt-7">
-                <Link
-                  href={plan.ctaHref}
-                  className={`btn w-full font-semibold ${
-                    plan.highlighted
-                      ? "btn-primary"
-                      : "btn-outline border-base-300 hover:border-primary hover:bg-primary/5 hover:text-primary"
-                  }`}
-                >
-                  {plan.ctaLabel}
-                </Link>
+                {plan.proRole ? (
+                  <UpgradeButton
+                    proRole={plan.proRole}
+                    label={plan.ctaLabel}
+                    highlighted={plan.highlighted}
+                  />
+                ) : (
+                  <Link
+                    href={plan.ctaHref}
+                    className={`btn w-full font-semibold ${
+                      plan.highlighted
+                        ? "btn-primary"
+                        : "btn-outline border-base-300 hover:border-primary hover:bg-primary/5 hover:text-primary"
+                    }`}
+                  >
+                    {plan.ctaLabel}
+                  </Link>
+                )}
               </div>
             </div>
           ))}

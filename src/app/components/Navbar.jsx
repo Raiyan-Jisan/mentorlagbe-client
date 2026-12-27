@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import {
   FiGrid,
@@ -40,10 +40,51 @@ export default function Navbar() {
   const { data: session, isPending } = authClient.useSession();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [scrollingToHowItWorks, setScrollingToHowItWorks] = useState(false);
 
   const user = session?.user;
   const userRole = user?.role || "student";
   const dashboardHref = `/dashboard/${userRole}`;
+
+  useEffect(() => {
+    if (!scrollingToHowItWorks || pathname !== "/") return;
+
+    const scrollToSection = () => {
+      const section = document.getElementById("how-it-works");
+      if (!section) return false;
+
+      section.scrollIntoView({ behavior: "smooth", block: "start" });
+      setScrollingToHowItWorks(false);
+      return true;
+    };
+
+    if (scrollToSection()) return;
+
+    const observer = new MutationObserver(() => {
+      if (scrollToSection()) observer.disconnect();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    return () => observer.disconnect();
+  }, [pathname, scrollingToHowItWorks]);
+
+  const handleHowItWorksClick = (event) => {
+    if (
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      event.button !== 0
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    setScrollingToHowItWorks(true);
+    if (pathname !== "/") {
+      router.push("/", { scroll: false });
+    }
+  };
 
   const handleSignOut = async () => {
     setSigningOut(true);
@@ -82,6 +123,11 @@ export default function Navbar() {
                     ? "bg-primary/10 text-primary font-semibold"
                     : "text-base-content/75 hover:bg-base-200 hover:text-base-content"
                 }`}
+                onClick={
+                  link.href === "/#how-it-works"
+                    ? handleHowItWorksClick
+                    : undefined
+                }
               >
                 {link.label}
               </Link>
@@ -190,7 +236,12 @@ export default function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
-                onClick={() => setMobileOpen(false)}
+                onClick={(event) => {
+                  setMobileOpen(false);
+                  if (link.href === "/#how-it-works") {
+                    handleHowItWorksClick(event);
+                  }
+                }}
                 className={`rounded-lg px-3 py-2.5 text-sm font-medium ${
                   isActive(link.href)
                     ? "bg-primary/10 text-primary font-semibold"

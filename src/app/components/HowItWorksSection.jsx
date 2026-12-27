@@ -27,7 +27,7 @@ const STEPS = [
 
 export default function HowItWorksSection() {
   return (
-    <section id="how-it-works" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 sm:py-20">
+    <section id="how-it-works" className="scroll-mt-20 mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 sm:py-20">
       <div className="max-w-2xl">
         <h2 className="font-heading text-3xl font-extrabold tracking-tight text-base-content sm:text-4xl">
           How MentorLagbe works

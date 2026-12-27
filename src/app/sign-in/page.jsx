@@ -1,7 +1,8 @@
+
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import toast from "react-hot-toast";
 import { FiCheckCircle, FiEye, FiEyeOff, FiLock, FiMail } from "react-icons/fi";
@@ -18,7 +19,6 @@ const getSafeCallback = (raw) => {
 };
 
 function SignInForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = getSafeCallback(searchParams.get("callbackUrl"));
 
@@ -36,12 +36,15 @@ function SignInForm() {
       toast.error("Enter a valid email address.");
       return;
     }
+
     if (password.length < 6) {
       toast.error("Password must be at least 6 characters.");
       return;
     }
 
     setLoading(true);
+    let navigating = false;
+
     try {
       const { error } = await authClient.signIn.email({
         email: cleanEmail,
@@ -54,22 +57,25 @@ function SignInForm() {
       }
 
       toast.success("Signed in successfully.");
-      router.push(callbackUrl);
-      router.refresh();
+
+      navigating = true;
+      window.location.assign(callbackUrl);
     } catch {
       toast.error("Network error while signing in.");
     } finally {
-      setLoading(false);
+      if (!navigating) setLoading(false);
     }
   };
 
   const handleGoogleSignIn = async () => {
     setGoogleLoading(true);
+
     try {
       const { error } = await authClient.signIn.social({
         provider: "google",
         callbackURL: callbackUrl,
       });
+
       if (error) {
         toast.error(error.message || "Google sign-in is unavailable right now.");
         setGoogleLoading(false);
@@ -85,10 +91,12 @@ function SignInForm() {
       <div className="grid overflow-hidden rounded-3xl border border-base-300 bg-base-100 lg:grid-cols-5">
         <div className="hidden flex-col justify-between bg-[#1e1b4b] p-10 text-indigo-50 lg:col-span-2 lg:flex">
           <div>
-            <Logo href="/" className="[&_span]:text-white [&_.text-primary]:text-amber-400" />
+            <Logo href="/" className="[&\_span]:text-white [&\_.text-primary]:text-amber-400" />
+
             <h1 className="mt-10 font-heading text-3xl font-extrabold leading-tight text-white">
               Welcome back to MentorLagbe
             </h1>
+
             <p className="mt-4 text-sm leading-relaxed text-indigo-200">
               Sign in to access your personalized tuition dashboard, track
               applications, or manage your posted batches.
@@ -100,6 +108,7 @@ function SignInForm() {
               <FiCheckCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
               <span>Automatic role-based redirect after sign in.</span>
             </li>
+
             <li className="flex items-start gap-3">
               <FiCheckCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
               <span>Protected JWT requests backed by database verification.</span>
@@ -112,9 +121,13 @@ function SignInForm() {
             <h2 className="font-heading text-2xl font-bold text-base-content sm:text-3xl">
               Sign in
             </h2>
+
             <p className="mt-1.5 text-sm text-base-content/70">
               New to MentorLagbe?{" "}
-              <Link href="/sign-up" className="font-semibold text-primary hover:underline">
+              <Link
+                href="/sign-up"
+                className="font-semibold text-primary hover:underline"
+              >
                 Create an account
               </Link>
             </p>
@@ -122,11 +135,16 @@ function SignInForm() {
 
           <form onSubmit={handleSubmit} className="space-y-5" noValidate>
             <div>
-              <label htmlFor="signin-email" className="mb-1.5 block text-sm font-medium">
+              <label
+                htmlFor="signin-email"
+                className="mb-1.5 block text-sm font-medium"
+              >
                 Email Address
               </label>
+
               <label className="input input-bordered flex w-full items-center gap-2.5 bg-base-100">
                 <FiMail className="h-4 w-4 text-base-content/50 shrink-0" />
+
                 <input
                   id="signin-email"
                   type="email"
@@ -141,11 +159,16 @@ function SignInForm() {
             </div>
 
             <div>
-              <label htmlFor="signin-password" className="mb-1.5 block text-sm font-medium">
+              <label
+                htmlFor="signin-password"
+                className="mb-1.5 block text-sm font-medium"
+              >
                 Password
               </label>
+
               <label className="input input-bordered flex w-full items-center gap-2.5 bg-base-100">
                 <FiLock className="h-4 w-4 text-base-content/50 shrink-0" />
+
                 <input
                   id="signin-password"
                   type={showPassword ? "text" : "password"}
@@ -157,13 +180,18 @@ function SignInForm() {
                   minLength={6}
                   required
                 />
+
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
                   className="text-base-content/55 hover:text-base-content"
                 >
-                  {showPassword ? <FiEyeOff className="h-4 w-4" /> : <FiEye className="h-4 w-4" />}
+                  {showPassword ? (
+                    <FiEyeOff className="h-4 w-4" />
+                  ) : (
+                    <FiEye className="h-4 w-4" />
+                  )}
                 </button>
               </label>
             </div>
@@ -184,7 +212,9 @@ function SignInForm() {
             </button>
           </form>
 
-          <div className="divider my-6 text-xs text-base-content/55">or continue with</div>
+          <div className="divider my-6 text-xs text-base-content/55">
+            or continue with
+          </div>
 
           <button
             type="button"

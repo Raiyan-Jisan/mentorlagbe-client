@@ -91,7 +91,12 @@ function SignInForm() {
       <div className="grid overflow-hidden rounded-3xl border border-base-300 bg-base-100 lg:grid-cols-5">
         <div className="hidden flex-col justify-between bg-[#1e1b4b] p-10 text-indigo-50 lg:col-span-2 lg:flex">
           <div>
-            <Logo href="/" className="[&\_span]:text-white [&\_.text-primary]:text-amber-400" />
+          <Logo
+  href="/"
+  textClassName="text-white"
+  accentClassName="text-amber-400"
+/>
+
 
             <h1 className="mt-10 font-heading text-3xl font-extrabold leading-tight text-white">
               Welcome back to MentorLagbe

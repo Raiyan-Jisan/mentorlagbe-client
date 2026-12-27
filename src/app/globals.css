@@ -3,7 +3,7 @@
 
 @theme inline {
   --font-sans: var(--font-body), "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-heading), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 }
 
 @plugin "daisyui/theme" {

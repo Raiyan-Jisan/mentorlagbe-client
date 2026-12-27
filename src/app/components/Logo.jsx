@@ -1,6 +1,12 @@
+
 import Link from "next/link";
 
-export default function Logo({ href = "/", className = "" }) {
+export default function Logo({
+  href = "/",
+  className = "",
+  textClassName = "",
+  accentClassName = "",
+}) {
   return (
     <Link
       href={href}
@@ -35,8 +41,14 @@ export default function Logo({ href = "/", className = "" }) {
           fill="#F59E0B"
         />
       </svg>
-      <span className="font-heading text-xl font-extrabold tracking-tight text-base-content leading-none">
-        Mentor<span className="text-primary">Lagbe</span>
+
+      <span
+        className={`font-heading text-xl font-extrabold tracking-tight leading-none text-base-content ${textClassName}`}
+      >
+        Mentor
+        <span className={`text-primary ${accentClassName}`}>
+          Lagbe
+        </span>
       </span>
     </Link>
   );

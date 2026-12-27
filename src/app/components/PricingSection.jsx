@@ -1,3 +1,4 @@
+
 import Link from "next/link";
 import { FiCheck } from "react-icons/fi";
 import UpgradeButton from "./UpgradeButton";
@@ -29,7 +30,7 @@ const PLANS = [
       "Full CRUD and applicant workflow",
       "Lifetime upgrade with single checkout",
     ],
-    ctaLabel: "Upgrade to Pro Tutor",
+    ctaLabel: "Subscribe with Stripe",
     ctaHref: "/pricing",
     proRole: "tutor",
     highlighted: true,
@@ -60,7 +61,7 @@ const PLANS = [
       "All student search & tracking tools",
       "One-time Stripe Checkout upgrade",
     ],
-    ctaLabel: "Upgrade to Pro Student",
+    ctaLabel: "Subscribe with Stripe",
     ctaHref: "/pricing",
     proRole: "student",
     highlighted: false,
@@ -71,13 +72,18 @@ export default function PricingSection({ compact = false }) {
   return (
     <section
       id="pricing"
-      className={compact ? "" : "border-y border-base-300 bg-base-100 py-16 sm:py-20"}
+      className={
+        compact
+          ? ""
+          : "border-y border-base-300 bg-base-100 py-16 sm:py-20"
+      }
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl">
           <h2 className="font-heading text-3xl font-extrabold tracking-tight text-base-content sm:text-4xl">
             Simple plans for tutors and students
           </h2>
+
           <p className="mt-3 text-base leading-relaxed text-base-content/70">
             Start free and upgrade once with Stripe Checkout whenever you need
             unlimited tutor posts or priority student visibility.
@@ -99,10 +105,12 @@ export default function PricingSection({ compact = false }) {
                   <h3 className="font-heading text-lg font-bold text-base-content">
                     {plan.name}
                   </h3>
+
                   <p className="mt-0.5 text-xs text-base-content/60">
                     {plan.audience}
                   </p>
                 </div>
+
                 {plan.highlighted && (
                   <span className="badge badge-accent badge-sm font-semibold">
                     Popular
@@ -114,6 +122,7 @@ export default function PricingSection({ compact = false }) {
                 <span className="font-heading text-3xl font-extrabold text-base-content">
                   {plan.price}
                 </span>
+
                 <span className="text-xs text-base-content/60">
                   {plan.period}
                 </span>

@@ -1,6 +1,6 @@
 # MentorLagbe Client — Project Context
 
-This document describes **only what is actually implemented** through Stage 3 (auth, DB lifecycle, base API, tuitions API, and public pages).
+This document describes **only what is actually implemented** through the final stage.
 
 ## Architecture Overview
 - **Frontend & Auth (`client/`)**: Next.js 16.5.0 (App Router, JavaScript, Turbopack), React 19.3.1, Tailwind CSS v4, DaisyUI v5 (`mentorlagbe-light` / `mentorlagbe-dark`), `react-hot-toast`, `react-icons`.
@@ -58,7 +58,13 @@ This document describes **only what is actually implemented** through Stage 3 (a
 - Server CORS strictly allows only `CLIENT_URL` (no trailing slash) with `Authorization` and `Content-Type` headers.
 - `.env` and `.env.local` are ignored by `.gitignore` while keeping `!.env.example`.
 - On Windows sandbox, `next build` requires running outside sandboxed junction restrictions.
+
 ## Stage 4 update: applications and dashboards
 - Applications live in the `applications` collection. The server enforces: only students apply, approved and active tuitions only, one application per student per tuition, students cancel only while pending, tutors only see and update applicants of their own tuitions, status changes only from pending.
 - Role-based dashboard layout with sidebar; shared components `StatusBadge`, `ConfirmModal` and `DashboardSkeleton` live in `src/app/dashboard/components`.
 - Free tutors can post at most 2 tuitions; the limit is enforced on the server and shown in the tutor dashboard.
+
+## Features added after Stage 3
+- Applications, student and tutor dashboards, admin dashboard (stats, users and role change, tuition approval, read-only transactions), all protected by JWT verification and the role stored in MongoDB.
+- ImgBB upload through the protected Express endpoint `POST /api/uploads/image` (type, file signature and 5 MB checks; the key stays on the server).
+- One-time Stripe Checkout for Pro Tutor ($15) and Pro Student ($10). The server creates the session, then verifies it with Stripe on `/payment/success` and activates the plan idempotently (unique index on `stripeSessionId`). No webhooks.

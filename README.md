@@ -2,7 +2,7 @@
 
 MentorLagbe is a smart tuition and mentorship platform. Tutors post tuition batches, students find and apply to them, and admins moderate everything. It has three roles (student, tutor, admin), JWT-protected APIs, image upload and one-time Stripe Pro plans.
 
-**Live site:** https://YOUR-CLIENT.vercel.app
+**Live site:** https://mentorlagbe-client-neon.vercel.app
 **Server repository:** https://github.com/Raiyan-Jisan/mentorlagbe-server
 **Client repository:** https://github.com/Raiyan-Jisan/mentorlagbe-client
 
@@ -10,9 +10,9 @@ MentorLagbe is a smart tuition and mentorship platform. Tutors post tuition batc
 
 | Role | Email | Password |
 |---|---|---|
-| Admin | YOUR-ADMIN-EMAIL | YOUR-ADMIN-PASSWORD |
-| Tutor | YOUR-TUTOR-EMAIL | YOUR-TUTOR-PASSWORD |
-| Student | YOUR-STUDENT-EMAIL | YOUR-STUDENT-PASSWORD |
+| Admin | admin.test@example.com | 09090909 |
+| Tutor | tutor.test@example.com | 09090909 |
+| Student | student.test@example.com| 09090909 |
 
 Stripe test card: `4242 4242 4242 4242`, any future expiry date, any CVC.
 

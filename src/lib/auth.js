@@ -95,6 +95,15 @@ export function getAuth() {
               };
             },
           },
+          update: {
+            before: async (data) => {
+              if (data.role !== undefined) {
+                throw new APIError("FORBIDDEN", {
+                  message: "Role cannot be changed here.",
+                });
+              }
+            },
+          },
         },
       },
       plugins: [jwt()],
